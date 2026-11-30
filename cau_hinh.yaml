@@ -1,0 +1,33 @@
+nhom: "31"
+seed: 20262
+
+duong_dan:
+  raw: "data/raw"
+  external: "data/external"
+  interim: "data/interim"
+  processed: "data/processed"
+  hinh: "ket_qua/hinh"
+  bang: "ket_qua/bang"
+  tom_tat: "ket_qua/tom_tat.json"
+  nhat_ky: "ket_qua/nhat_ky.log"
+
+nguon_du_lieu:
+  - ten: "tai_nan_gb"
+    loai: "csv"
+    duong_dan: "data/raw/collision.csv"
+    khoa_ghep: "collision_index"
+  - ten: "phuong_tien_gb"
+    loai: "csv"
+    duong_dan: "data/raw/vehicle.csv"
+    khoa_ghep: "collision_index"
+
+cot_bat_buoc:
+  tai_nan: []
+  phuong_tien: []
+
+nguong_lam_sach:
+  ty_le_thieu_toi_da: 0.5
+  nam_bat_dau: 2020
+  nam_ket_thuc: 2025
+
+chuan_hoa_danh_muc: {}

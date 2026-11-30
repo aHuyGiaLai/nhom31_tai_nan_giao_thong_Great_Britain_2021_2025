@@ -1,0 +1,19 @@
+# Thu muc bat buoc loai tru (Muc 4.1)
+data/
+.venv/
+__pycache__/
+ket_qua/
+
+# Tep tam Python, kiem thu va Notebook
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Trinh soan thao va he dieu hanh
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*~

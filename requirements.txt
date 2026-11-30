@@ -1,0 +1,1 @@
+# Ghim phien ban chinh xac bang lenh: pip freeze > requirements.txt
