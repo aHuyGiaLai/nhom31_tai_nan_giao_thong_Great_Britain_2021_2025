@@ -1,33 +1,86 @@
 nhom: "31"
+thanh_vien: ["24280000"]
+cau_hoi_chinh: "Tai nan giao thong tap trung vao khung gio nao trong tuan, va muc tap trung do khac nhau ra sao giua cac loai duong?"
 seed: 20262
 
 duong_dan:
-  raw: "data/raw"
-  external: "data/external"
-  interim: "data/interim"
-  processed: "data/processed"
-  hinh: "ket_qua/hinh"
-  bang: "ket_qua/bang"
-  tom_tat: "ket_qua/tom_tat.json"
-  nhat_ky: "ket_qua/nhat_ky.log"
+  raw: data/raw
+  external: data/external
+  interim: data/interim
+  processed: data/processed
+  hinh: ket_qua/hinh
+  bang: ket_qua/bang
+  tom_tat: ket_qua/tom_tat.json
+  nhat_ky: ket_qua/nhat_ky.log
 
 nguon_du_lieu:
-  - ten: "tai_nan_gb"
-    loai: "csv"
-    duong_dan: "data/raw/collision.csv"
-    khoa_ghep: "collision_index"
-  - ten: "phuong_tien_gb"
-    loai: "csv"
-    duong_dan: "data/raw/vehicle.csv"
-    khoa_ghep: "collision_index"
+  - ten: tai_nan_gb
+    loai: csv
+    tep: collision.csv
+  - ten: nan_nhan_gb
+    loai: csv
+    tep: casualty.csv
+
+ghep:
+  khoa: [collision_index]
+  nguon_chinh: nan_nhan_gb          # moi dong sau khi ghep la mot nan nhan
+  bo_cot_trung_o: tai_nan_gb        # cot trung ten (collision_year, collision_ref_no) giu ban cua nan_nhan_gb
+
+kieu_cot:                           
+  collision_index: str
+  collision_ref_no: str
+  lsoa_of_accident_location: str
+  lsoa_of_casualty: str
+dinh_dang_ngay: "%d/%m/%Y"
+dinh_dang_gio: "%H:%M"
 
 cot_bat_buoc:
-  tai_nan: []
-  phuong_tien: []
+  tai_nan_gb: [collision_index, collision_year, date, day_of_week, time, road_type, collision_severity]
+  nan_nhan_gb: [collision_index, casualty_reference, casualty_class, sex_of_casualty, age_of_casualty, casualty_severity]
+
+cot_dan_xuat:                       # LamSach tao them tu cot co san
+  - ten: gio
+    tu: time
+    cach: gio_cua_ngay
 
 nguong_lam_sach:
-  ty_le_thieu_toi_da: 0.5
-  nam_bat_dau: 2020
-  nam_ket_thuc: 2025
+  ty_le_thieu_toi_da: 0.5           # cot khong bat buoc thieu qua ty le nay thi bo
+  tuoi_toi_da: 110                  # tuoi vuot nguong coi la loi nhap
+  nam_bat_dau: null                 # null = lay theo du lieu
+  nam_ket_thuc: null
 
-chuan_hoa_danh_muc: {}
+chuan_hoa_danh_muc:
+  ma_thieu: [-1]
+  bang_ma:
+    collision_severity: {1: Fatal, 2: Serious, 3: Slight}
+    casualty_severity: {1: Fatal, 2: Serious, 3: Slight}
+    casualty_class: {1: Driver or rider, 2: Passenger, 3: Pedestrian}
+    sex_of_casualty: {1: Male, 2: Female, 9: Unknown}
+    day_of_week: {1: Sunday, 2: Monday, 3: Tuesday, 4: Wednesday, 5: Thursday, 6: Friday, 7: Saturday}
+    road_type: {1: Roundabout, 2: One way street, 3: Dual carriageway, 6: Single carriageway, 7: Slip road, 9: Unknown, 12: One way street or slip road}
+    urban_or_rural_area: {1: Urban, 2: Rural, 3: Unallocated}
+
+cau_hoi:                            # TraLoiCauHoi doc danh sach nay, moi muc la mot khoa trong ket_qua
+  - ten: khung_gio_nhieu_nhat
+    theo: [day_of_week, gio]
+    do: so_vu                       # so collision_index khac nhau
+  - ten: loai_duong_nhieu_vu_nhat
+    theo: [road_type]
+    do: so_vu
+  - ten: ty_le_nghiem_trong_theo_loai_duong
+    theo: [road_type]
+    do: ty_le_fatal_serious
+
+bieu_do:
+  dpi: 150
+  danh_sach:
+    - ten: h1_vu_theo_gio_trong_tuan
+      loai: nhiet
+      x: gio
+      y: day_of_week
+    - ten: h2_vu_theo_loai_duong
+      loai: cot
+      x: road_type
+    - ten: h3_ty_le_nghiem_trong
+      loai: cot
+      x: road_type
