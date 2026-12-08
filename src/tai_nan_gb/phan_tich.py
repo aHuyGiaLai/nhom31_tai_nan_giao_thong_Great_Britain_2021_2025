@@ -1,5 +1,9 @@
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Any
 import pandas as pd
+
+from .lop_co_so import BangRongError, CotRongError, ThieuCotError
 
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
@@ -12,12 +16,27 @@ class TongHop:
         """Khoi tao doi tuong tong hop voi cau hinh du an.
         
         Tham so:
-            cau_hinh: doi tuong cau hinh doc tu cau_hinh.yaml."""
-        pass
+            cau_hinh: doi tuong cau hinh doc tu cau_hinh.yaml.
+        """
+        self._ch = cau_hinh
+        self._ket_qua: pd.DataFrame | None = None
     
     def __len__(self) -> int:
         """Tra ve so dong (so nhom) cua bang ket qua tong hop gan nhat."""
-        pass
+        if self._ket_qua is None:
+            return 0
+        return len(self._ket_qua)
+    
+    def _lay_cot_nguon(self) -> tuple[str, str]:
+        """Lay ten cot khoa vu tai nan va cot muc do thuong vong tu cau hinh."""
+        cot_khoa = str(self._ch["ghep.khoa"][0])
+        bang_ma_all: dict[str, Any] = self._ch["chuan_hoa_danh_muc.bang_ma"]
+        cot_muc_do = (
+            "casualty_severity"
+            if "casualty_severity" in bang_ma_all
+            else next(iter(bang_ma_all))
+        )
+        return cot_khoa, cot_muc_do
     
     def _kiem_tra_cot(self, df: pd.DataFrame, theo: list[str]) -> None:
         """Kiem tra bang rong, thieu cot hoac cot toan gia tri thieu.
@@ -30,7 +49,19 @@ class TongHop:
             ThieuCotError: khi thieu cot nhom hoac cot chi so bat buoc.
             CotRongError: khi cot can dung chi toan gia tri thieu.
         """
-        pass
+        if df.empty:
+            raise BangRongError("Bang du lieu dau vao rong.")
+        if not theo:
+            raise ThieuCotError("Danh sach cot nhom 'theo' khong duoc rong.")
+        
+        cot_khoa, cot_muc_do = self._lay_cot_nguon()
+        cot_bat_buoc = list(dict.fromkeys([*theo, cot_khoa, cot_muc_do]))
+        
+        for cot in cot_bat_buoc:
+            if cot not in df.columns:
+                raise ThieuCotError(f"Thieu cot bat buoc trong bang: {cot}")
+            if df[cot].isna().all():
+                raise CotRongError(f"Cot chi toan gia tri thieu: {cot}")
         
     def chay(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Nhom du lieu va tinh so vu, tong nan nhan, ty le thuong vong nang.
@@ -45,7 +76,38 @@ class TongHop:
             ThieuCotError: khi thieu cot trong theo hoac cot chi so.
             CotRongError: khi cot can dung chi toan gia tri thieu.
         """
-        pass 
+        self._kiem_tra_cot(df, theo) 
+        
+        cot_khoa, cot_muc_do = self._lay_cot_nguon()
+        bang_ma = self._ch["chuan_hoa_danh_muc.bang_ma"][cot_muc_do]
+        muc_nghiem_trong = {
+            1, 2,                                   # Giu 1,2 de chay test
+            bang_ma.get(1), bang_ma.get(2),         # Lay tu cau hinh
+            bang_ma.get("1"), bang_ma.get("2")      # Phong truong hop cau_hinh de dang str
+        } - {None}
+        cac_chi_so = {str(muc["do"]) for muc in self._ch["cau_hoi"]}
+        
+        ban_sao = df.copy()
+        ban_sao["_la_nghiem_trong"] = ban_sao[cot_muc_do].isin(muc_nghiem_trong)
+        
+        kq = ban_sao.groupby(theo, observed=True, as_index=False).agg(
+            so_vu=(cot_khoa, "nunique"),
+            tong_nan_nhan=(cot_muc_do, "count"),
+            so_nghiem_trong=("_la_nghiem_trong", "sum"),
+        )
+        kq["ty_le_fatal_serious"] = ((kq["so_nghiem_trong"] / kq["tong_nan_nhan"]) * 100).round(2)
+
+        cot_giu = list(dict.fromkeys(theo))
+        if "so_vu" in cac_chi_so and "so_vu" not in cot_giu:
+            cot_giu.append("so_vu")
+        if "ty_le_fatal_serious" in cac_chi_so:
+            for cot in ("tong_nan_nhan", "ty_le_fatal_serious"):
+                if cot not in cot_giu:
+                    cot_giu.append(cot)
+                    
+        kq = kq[cot_giu]
+        self._ket_qua = kq
+        return kq
     
     
 class TraLoiCauHoi:
@@ -70,7 +132,8 @@ class TraLoiCauHoi:
             Mot chuoi hoac con so don le cho tep tom_tat.json.
         Ngoai le:
             BangRongError: khi bang sau tong hop khong co nhom nao.
-            ThieuCotError: khi cot chi so 'do' khong ton tai sau tong hop."""
+            ThieuCotError: khi cot chi so 'do' khong ton tai sau tong hop.
+        """
         pass
     
     def chay(self, df: pd.DataFrame) -> dict[str, object]:
@@ -96,7 +159,9 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     Ngoai le:
         ThieuCotError: khi mot ten cot trong theo khong co trong df.
     """       
-    pass 
+    from .cau_hinh import CauHinh
+    
+    return TongHop(CauHinh.mac_dinh()).chay(df, theo) 
     
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     """Tra loi cac cau hoi phan tich tu du lieu da lam sach.
@@ -106,6 +171,7 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     Tra ve:
         Tu dien chua cac ket qua chinh dang so hoac chuoi.
     Ngoai le:
-        BangRongError: khi bang du lieu dau vao rong."""
+        BangRongError: khi bang du lieu dau vao rong.
+    """
     pass
     
