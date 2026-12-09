@@ -1,0 +1,7 @@
+collision_index,day_of_week,gio,road_type,casualty_severity
+V001,Monday,8,Roundabout,Fatal
+V001,Monday,8,Roundabout,Slight
+V002,Monday,8,Roundabout,Serious
+V003,Tuesday,17,Single carriageway,Slight
+V003,Tuesday,17,Single carriageway,Slight
+V004,Tuesday,17,Single carriageway,Fatal
