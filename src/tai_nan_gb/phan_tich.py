@@ -120,7 +120,8 @@ class TraLoiCauHoi:
             cau_hinh: doi tuong cau hinh du an.
             tong_hop_obj: doi tuong TongHop dung de tinh bang thong ke.
         """
-        pass
+        self._ch = cau_hinh
+        self._tong_hop = tong_hop_obj
     
     def _tra_loi_mot(self, df: pd.DataFrame, cau_hoi: dict[str, Any]) -> object:
         """Xu ly mot muc trong cau_hinh['cau_hoi'].
@@ -134,7 +135,25 @@ class TraLoiCauHoi:
             BangRongError: khi bang sau tong hop khong co nhom nao.
             ThieuCotError: khi cot chi so 'do' khong ton tai sau tong hop.
         """
-        pass
+        cot_nhom: list[str] = cau_hoi["theo"]
+        cot_do = str(cau_hoi["do"])
+        
+        bang = self._tong_hop.chay(df, cot_nhom)
+        if len(self._tong_hop) == 0:
+            raise BangRongError("Khong co nhom du lieu nao khi tong hop.")
+        if cot_do not in bang.columns:
+            raise ThieuCotError(f"Khong tim thay cot chi so: {cot_do}")
+        if bang[cot_do].isna().all():
+            raise CotRongError(f"Cot chi toan gia tri thieu: {cot_do}")
+        
+        idx_max = bang[cot_do].idxmax()
+        nhan = " - ".join(str(bang.at[idx_max, cot]) for cot in cot_nhom)
+        
+        if cot_do.startswith("ty_le_"):
+            gia_tri = float(bang.at[idx_max, cot_do])
+            return f"{nhan} ({gia_tri:.2f}%)"
+        return nhan
+        
     
     def chay(self, df: pd.DataFrame) -> dict[str, object]:
         """Tra loi toan bo danh sach cau hoi khai bao trong cau_hinh.yaml.
@@ -146,7 +165,14 @@ class TraLoiCauHoi:
         Ngoai le:
             BangRongError: khi bang dau vao rong.
         """
-        pass 
+        if df.empty:
+            raise BangRongError("Bang du lieu dau vao rong.")
+        
+        ket_qua: dict[str, object] = {}
+        for muc in self._ch["cau_hoi"]:
+            ten = str(muc["ten"])
+            ket_qua[ten] = self._tra_loi_mot(df, muc)
+        return ket_qua 
     
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
@@ -173,5 +199,8 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     Ngoai le:
         BangRongError: khi bang du lieu dau vao rong.
     """
-    pass
+    from .cau_hinh import CauHinh
+    
+    ch = CauHinh.mac_dinh()
+    return TraLoiCauHoi(ch, TongHop(ch)).chay(df)
     
