@@ -125,7 +125,7 @@ def test_tra_loi_cau_hoi_truong_hop_thuong() -> None:
     assert tra_loi_cau_hoi(df_mau) == {
         "khung_gio_nhieu_nhat": "Monday - 8",
         "loai_duong_nhieu_vu_nhat": "Roundabout",
-        "ty_le_nghiem_trong_theo_loai_duong": "Roundabout (66.67%)",
+        "ty_le_nghiem_trong_cao_nhat_theo_loai_duong": "Roundabout (66.67%)",
     }
     pd.testing.assert_frame_equal(df_mau, ban_goc)
 

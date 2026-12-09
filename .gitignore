@@ -17,7 +17,3 @@ ket_qua/
 Thumbs.db
 *.swp
 *~
-
-
-# file nhap ca nhan
-/src/tai_nan_gb/nhap.py

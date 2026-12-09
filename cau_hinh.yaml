@@ -67,7 +67,7 @@ cau_hoi:                            # TraLoiCauHoi doc danh sach nay, moi muc la
   - ten: loai_duong_nhieu_vu_nhat
     theo: [road_type]
     do: so_vu
-  - ten: ty_le_nghiem_trong_theo_loai_duong
+  - ten: ty_le_nghiem_trong_cao_nhat_theo_loai_duong
     theo: [road_type]
     do: ty_le_fatal_serious
 
