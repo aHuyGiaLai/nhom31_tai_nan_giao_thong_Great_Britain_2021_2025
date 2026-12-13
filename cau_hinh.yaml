@@ -31,6 +31,12 @@ kieu_cot:
   collision_ref_no: str
   lsoa_of_accident_location: str
   lsoa_of_casualty: str
+  collision_year: Int64
+  casualty_reference: Int64
+  age_of_casualty: Int64
+cot_thoi_gian:
+  ngay: date
+  gio: time
 dinh_dang_ngay: "%d/%m/%Y"
 dinh_dang_gio: "%H:%M"
 
@@ -45,12 +51,23 @@ cot_dan_xuat:                       # LamSach tao them tu cot co san
 
 nguong_lam_sach:
   ty_le_thieu_toi_da: 0.5           # cot khong bat buoc thieu qua ty le nay thi bo
+  cot_tuoi: age_of_casualty
+  tuoi_toi_thieu: 0
   tuoi_toi_da: 110                  # tuoi vuot nguong coi la loi nhap
+  cot_nam: collision_year
   nam_bat_dau: null                 # null = lay theo du lieu
   nam_ket_thuc: null
 
+xu_ly_thieu:
+  # Ket hop voi ghep.khoa; chi bo dong thieu cac cot nay, giu NA con lai.
+  cot_loai_dong: [casualty_reference]
+
 chuan_hoa_danh_muc:
   ma_thieu: [-1]
+  # Chi ap dung ma thieu tren cac cot nay, khong ap dung cho kinh do.
+  cot_ma_thieu: [collision_severity, casualty_severity, casualty_class,
+                sex_of_casualty, day_of_week, road_type, urban_or_rural_area,
+                age_of_casualty, casualty_reference, collision_year]
   bang_ma:
     collision_severity: {1: Fatal, 2: Serious, 3: Slight}
     casualty_severity: {1: Fatal, 2: Serious, 3: Slight}

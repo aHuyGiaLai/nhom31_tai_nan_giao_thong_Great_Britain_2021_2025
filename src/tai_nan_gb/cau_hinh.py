@@ -1,3 +1,4 @@
+from __future__ import annotations
 import yaml
 import copy
 from typing import Any
@@ -13,6 +14,8 @@ class CauHinh:
         "ghep": dict, "kieu_cot": dict, "cot_bat_buoc": dict,
         "chuan_hoa_danh_muc": dict, "nguong_lam_sach": dict,
         "cau_hoi": list, "bieu_do": dict,
+        "cot_thoi_gian": dict, "xu_ly_thieu": dict, "cot_dan_xuat": list,
+        "dinh_dang_ngay": str, "dinh_dang_gio": str,
     }
 
     def __init__(self, du_lieu: dict[str, Any]) -> None:
@@ -47,7 +50,7 @@ class CauHinh:
 
             return du_lieu
         except CauHinhError as e:
-            raise CauHinhError(f"Thao tac doc tep {duong_dan.name} loi")
+            raise CauHinhError(f"Tep {duong_dan.name}: {e}") from e
 
 
     @property
@@ -58,11 +61,26 @@ class CauHinh:
 
     def _kiem_tra(self) -> None:
         """Kiem tra du khoa cap ngoai va dung kieu."""
+        if not isinstance(self._du_lieu, dict):
+            raise CauHinhError("Noi dung cau hinh phai la tu dien.")
         for khoa, kieu in self.LUOC_DO.items():
             if khoa not in self._du_lieu:
                 raise CauHinhError(f"cau_hinh.yaml: thieu khoa '{khoa}'")
             if not isinstance(self._du_lieu[khoa], kieu):
                 raise CauHinhError(f"cau_hinh.yaml: '{khoa}' phai la {kieu.__name__}")
+        for duong in ["nguong_lam_sach.cot_tuoi", "nguong_lam_sach.cot_nam",
+                      "cot_thoi_gian.ngay", "cot_thoi_gian.gio"]:
+            gia_tri = self[duong]
+            if not isinstance(gia_tri, str) or not gia_tri.strip():
+                raise CauHinhError(f"{duong} phai la ten cot khong rong.")
+        for duong in ["xu_ly_thieu.cot_loai_dong", "chuan_hoa_danh_muc.cot_ma_thieu"]:
+            danh_sach = self[duong]
+            if (not isinstance(danh_sach, list)
+                    or any(not isinstance(c, str) or not c.strip() for c in danh_sach)):
+                raise CauHinhError(f"{duong} phai la danh sach ten cot.")
+        tuoi_min = self["nguong_lam_sach.tuoi_toi_thieu"]
+        if type(tuoi_min) not in [int, float]:
+            raise CauHinhError("nguong_lam_sach.tuoi_toi_thieu phai la so.")
         
 
     def __getitem__(self, duong: str) -> Any:
