@@ -60,6 +60,10 @@ chuan_hoa_danh_muc:
     road_type: {1: Roundabout, 2: One way street, 3: Dual carriageway, 6: Single carriageway, 7: Slip road, 9: Unknown, 12: One way street or slip road}
     urban_or_rural_area: {1: Urban, 2: Rural, 3: Unallocated}
 
+phan_tich:
+  cot_muc_do: casualty_severity
+  muc_nghiem_trong: [Fatal, Serious]
+
 cau_hoi:                            # TraLoiCauHoi doc danh sach nay, moi muc la mot khoa trong ket_qua
   - ten: khung_gio_nhieu_nhat
     theo: [day_of_week, gio]

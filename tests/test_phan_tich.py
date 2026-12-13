@@ -12,7 +12,12 @@ if str(DUONG_DAN_SRC) not in sys.path:
     sys.path.insert(0, str(DUONG_DAN_SRC))
 
 from tai_nan_gb.cau_hinh import CauHinh
-from tai_nan_gb.lop_co_so import BangRongError, CotRongError, ThieuCotError
+from tai_nan_gb.lop_co_so import (
+    BangRongError,
+    CotRongError,
+    GiaTriCotKhongHopLeError,
+    ThieuCotError,
+)
 from tai_nan_gb.phan_tich import TongHop, tong_hop, tra_loi_cau_hoi
 
 TEP_DU_LIEU_MAU = THU_MUC_GOC / "tests" / "du_lieu_mau" / "phan_tich_mau.csv"
@@ -39,34 +44,34 @@ def test_tong_hop_truong_hop_thuong() -> None:
     dong_roundabout = kq.loc[kq["road_type"] == "Roundabout"].iloc[0]
     assert dong_roundabout["so_vu"] == 2
     assert dong_roundabout["tong_nan_nhan"] == 3
-    assert dong_roundabout["ty_le_fatal_serious"] == 66.67
+    assert dong_roundabout["ty_le_fatal_serious"] == pytest.approx(2 / 3 * 100)
 
     dong_single = kq.loc[kq["road_type"] == "Single carriageway"].iloc[0]
     assert dong_single["so_vu"] == 2
     assert dong_single["tong_nan_nhan"] == 3
-    assert dong_single["ty_le_fatal_serious"] == 33.33
+    assert dong_single["ty_le_fatal_serious"] == pytest.approx(1 / 3 * 100)
 
 
-def test_tong_hop_nhieu_cot_va_ma_so() -> None:
-    """Kiem tra nhom theo nhieu cot, ho tro ma so 1-2-3 va __len__ cua TongHop."""
-    df_so = pd.DataFrame(
+def test_tong_hop_nhieu_cot() -> None:
+    """Kiem tra nhom theo nhieu cot, nhan muc do va __len__ cua TongHop."""
+    df = pd.DataFrame(
         {
             "collision_index": ["C1", "C1", "C2", "C3"],
             "day_of_week": ["Monday", "Monday", "Tuesday", "Tuesday"],
             "gio": [8, 8, 17, 17],
-            "casualty_severity": [1, 3, 2, 3],
+            "casualty_severity": ["Fatal", "Slight", "Serious", "Slight"],
         }
     )
-    ban_goc = df_so.copy()
+    ban_goc = df.copy()
 
     bo_tong_hop = TongHop(CauHinh.mac_dinh())
     assert len(bo_tong_hop) == 0
 
-    kq = bo_tong_hop.chay(df_so, ["day_of_week", "gio"])
+    kq = bo_tong_hop.chay(df, ["day_of_week", "gio"])
     kq = kq.sort_values(["day_of_week", "gio"]).reset_index(drop=True)
 
     assert len(bo_tong_hop) == 2
-    assert df_so.equals(ban_goc)
+    assert df.equals(ban_goc)
 
     dong_monday = kq.loc[kq["day_of_week"] == "Monday"].iloc[0]
     assert dong_monday["gio"] == 8
@@ -112,6 +117,14 @@ def test_tong_hop_cot_toan_thieu() -> None:
 
     with pytest.raises(CotRongError):
         tong_hop(df_thieu_muc_do, ["road_type"])
+
+
+def test_tong_hop_ma_muc_do_chua_chuan_hoa() -> None:
+    """Kiem tra ma muc do tho phai bao loi kem ten cot."""
+    df = _doc_bang_mau().head(2).assign(casualty_severity=[1, 3])
+
+    with pytest.raises(GiaTriCotKhongHopLeError, match="casualty_severity"):
+        tong_hop(df, ["road_type"])
 
 
 def test_tra_loi_cau_hoi_truong_hop_thuong() -> None:

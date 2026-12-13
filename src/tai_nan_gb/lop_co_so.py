@@ -34,6 +34,10 @@ class CotRongError(LoiNhom):
     """Dung cho loi cot chi toan gia tri null"""
 
 
+class GiaTriCotKhongHopLeError(LoiNhom):
+    """Dung cho loi cot chua gia tri khong hop le"""
+
+
 class GhiTepError(LoiNhom):
     """Dung cho loi khong ghi tep vao thu_muc_ra duoc"""
 

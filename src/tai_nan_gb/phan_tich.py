@@ -3,7 +3,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 import pandas as pd
 
-from .lop_co_so import BangRongError, CotRongError, ThieuCotError
+from .lop_co_so import (
+    BangRongError,
+    CotRongError,
+    GiaTriCotKhongHopLeError,
+    ThieuCotError,
+)
 
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
@@ -30,12 +35,7 @@ class TongHop:
     def _lay_cot_nguon(self) -> tuple[str, str]:
         """Lay ten cot khoa vu tai nan va cot muc do thuong vong tu cau hinh."""
         cot_khoa = str(self._ch["ghep.khoa"][0])
-        bang_ma_all: dict[str, Any] = self._ch["chuan_hoa_danh_muc.bang_ma"]
-        cot_muc_do = (
-            "casualty_severity"
-            if "casualty_severity" in bang_ma_all
-            else next(iter(bang_ma_all))
-        )
+        cot_muc_do = str(self._ch["phan_tich.cot_muc_do"])
         return cot_khoa, cot_muc_do
     
     def _kiem_tra_cot(self, df: pd.DataFrame, theo: list[str]) -> None:
@@ -63,7 +63,8 @@ class TongHop:
             if df[cot].isna().all():
                 raise CotRongError(f"Cot chi toan gia tri thieu: {cot}")
         
-    def chay(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+    def chay(
+        self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Nhom du lieu va tinh so vu, tong nan nhan, ty le thuong vong nang.
 
         Tham so:
@@ -75,16 +76,19 @@ class TongHop:
             BangRongError: khi bang dau vao rong.
             ThieuCotError: khi thieu cot trong theo hoac cot chi so.
             CotRongError: khi cot can dung chi toan gia tri thieu.
+            GiaTriCotKhongHopLeError: khi cot muc do co gia tri khong phai nhan trong bang ma.
         """
         self._kiem_tra_cot(df, theo) 
         
         cot_khoa, cot_muc_do = self._lay_cot_nguon()
         bang_ma = self._ch["chuan_hoa_danh_muc.bang_ma"][cot_muc_do]
-        muc_nghiem_trong = {
-            1, 2,                                   # Giu 1,2 de chay test
-            bang_ma.get(1), bang_ma.get(2),         # Lay tu cau hinh
-            bang_ma.get("1"), bang_ma.get("2")      # Phong truong hop cau_hinh de dang str
-        } - {None}
+        if not df[cot_muc_do].dropna().isin(bang_ma.values()).all():
+            raise GiaTriCotKhongHopLeError(
+                f"Gia tri muc do chua chuan hoa trong cot: {cot_muc_do}. "
+                "Hay chay LamSach truoc khi tong hop."
+            )
+
+        muc_nghiem_trong = self._ch["phan_tich.muc_nghiem_trong"]
         cac_chi_so = {str(muc["do"]) for muc in self._ch["cau_hoi"]}
         
         ban_sao = df.copy()
@@ -95,7 +99,7 @@ class TongHop:
             tong_nan_nhan=(cot_muc_do, "count"),
             so_nghiem_trong=("_la_nghiem_trong", "sum"),
         )
-        kq["ty_le_fatal_serious"] = ((kq["so_nghiem_trong"] / kq["tong_nan_nhan"]) * 100).round(2)
+        kq["ty_le_fatal_serious"] = (kq["so_nghiem_trong"] / kq["tong_nan_nhan"]) * 100
 
         cot_giu = list(dict.fromkeys(theo))
         if "so_vu" in cac_chi_so and "so_vu" not in cot_giu:
@@ -203,4 +207,3 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     
     ch = CauHinh.mac_dinh()
     return TraLoiCauHoi(ch, TongHop(ch)).chay(df)
-    
