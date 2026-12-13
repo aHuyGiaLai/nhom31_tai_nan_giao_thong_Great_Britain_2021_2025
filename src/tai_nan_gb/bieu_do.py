@@ -4,6 +4,11 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+from matplotlib.ticker import FuncFormatter, MaxNLocator
+import numpy as np
+import pandas as pd
 
 from .cau_hinh import CauHinh
 from .lop_co_so import (
@@ -75,3 +80,23 @@ class VeBieuDo:
         return f"VeBieuDo(dpi={self.dpi}, so_bieu_do={len(self._da_ve)})"
 
 
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+    """Ve va luu cac bieu do ket qua vao thu muc dau ra theo cau hinh mac dinh.
+
+    Tham so:
+        df: bang du lieu tai nan da duoc lam sach.
+        thu_muc_ra: duong dan thu muc luu cac tep bieu do .png.
+
+    Tra ve:
+        Danh sach cac doi tuong Path tro toi cac tep anh da tao.
+
+    Ngoai le:
+        CauHinhError: khi cau hinh trong cau_hinh.yaml khong hop le.
+        BangRongError: khi df khong co dong du lieu nao.
+        ThieuCotError: khi df thieu cot bat buoc de ve bieu do.
+        CotRongError: khi cot can ve chi chua toan gia tri null.
+        GhiTepError: khi khong tao duoc thu muc hoac khong ghi duoc tep hinh.
+    """
+    cau_hinh = CauHinh.mac_dinh()
+    bo_ve = VeBieuDo(cau_hinh)
+    return bo_ve.ve_tat_ca(df, thu_muc_ra)
