@@ -106,10 +106,6 @@ class CauHinh:
             if (not isinstance(danh_sach, list)
                     or any(not isinstance(c, str) or not c.strip() for c in danh_sach)):
                 raise CauHinhError(f"{duong} phai la danh sach ten cot.")
-        tuoi_min = self["nguong_lam_sach.tuoi_toi_thieu"]
-        if type(tuoi_min) not in [int, float]:
-            raise CauHinhError("nguong_lam_sach.tuoi_toi_thieu phai la so.")
-        
 
     def cot_can_doc(self, tep: Path, ten_nguon: str | None = None) -> set[str]:
         """Lay cac cot bat buoc va khoa ghep cho tep du lieu.

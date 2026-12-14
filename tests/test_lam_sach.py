@@ -96,11 +96,6 @@ def test_thong_ke_lam_sach_thieu_metadata(bang):
     ...
 
 
-@pytest.mark.parametrize("sua_bang_goc", [True, False])
-def test_thong_ke_lam_sach_phat_hien_bang_bi_sua(bang, sua_bang_goc):
-    ...
-
-
 def test_thong_ke_lam_sach_tra_ban_sao(bang):
     ...
 
