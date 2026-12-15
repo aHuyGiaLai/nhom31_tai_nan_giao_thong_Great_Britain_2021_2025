@@ -127,24 +127,20 @@ class TraLoiCauHoi:
         self._ch = cau_hinh
         self._tong_hop = tong_hop_obj
     
-    def _tra_loi_mot(self, df: pd.DataFrame, cau_hoi: dict[str, Any]) -> object:
-        """Xu ly mot muc trong cau_hinh['cau_hoi'].
+    def _tra_loi_mot(self, bang: pd.DataFrame, cau_hoi: dict[str, Any]) -> object:
+        """Lay cau tra loi tu bang da tong hop theo cac cot cua cau hoi.
         
         Tham so:
-            df: bang du lieu da lam sach.
+            bang: bang tong hop theo cac cot trong cau hoi.
             cau_hoi: tu dien mo ta mot cau hoi (gom khoa theo, do).
         Tra ve:
             Mot chuoi hoac con so don le cho tep tom_tat.json.
         Ngoai le:
-            BangRongError: khi bang sau tong hop khong co nhom nao.
             ThieuCotError: khi cot chi so 'do' khong ton tai sau tong hop.
         """
         cot_nhom: list[str] = cau_hoi["theo"]
         cot_do = str(cau_hoi["do"])
         
-        bang = self._tong_hop.chay(df, cot_nhom)
-        if len(self._tong_hop) == 0:
-            raise BangRongError("Khong co nhom du lieu nao khi tong hop.")
         if cot_do not in bang.columns:
             raise ThieuCotError(f"Khong tim thay cot chi so: {cot_do}")
         if bang[cot_do].isna().all():
@@ -169,14 +165,38 @@ class TraLoiCauHoi:
         Ngoai le:
             BangRongError: khi bang dau vao rong.
         """
+        ket_qua, _ = self.chay_kem_bang(df)
+        return ket_qua
+
+    def chay_kem_bang(
+        self, df: pd.DataFrame,
+    ) -> tuple[dict[str, object], dict[tuple[str, ...], pd.DataFrame]]:
+        """Tra loi cac cau hoi va tra lai cac bang tong hop da su dung.
+
+        Tham so:
+            df: bang du lieu da lam sach.
+        Tra ve:
+            Tu dien cau tra loi va tu dien bang tong hop theo tung bo cot nhom.
+        Ngoai le:
+            BangRongError: bang dau vao rong hoac khong co nhom sau khi tong hop.
+            ThieuCotError: thieu cot nhom hoac cot chi so can de tra loi.
+            CotRongError: cot can de tong hop hoac tra loi toan gia tri thieu.
+            GiaTriCotKhongHopLeError: gia tri muc do chua duoc chuan hoa.
+        """
         if df.empty:
             raise BangRongError("Bang du lieu dau vao rong.")
         
         ket_qua: dict[str, object] = {}
+        cac_bang: dict[tuple[str, ...], pd.DataFrame] = {}
         for muc in self._ch["cau_hoi"]:
-            ten = str(muc["ten"])
-            ket_qua[ten] = self._tra_loi_mot(df, muc)
-        return ket_qua 
+            theo = tuple(muc["theo"])
+            if theo not in cac_bang:
+                bang = self._tong_hop.chay(df, list(theo))
+                if len(self._tong_hop) == 0:
+                    raise BangRongError("Khong co nhom du lieu nao khi tong hop.")
+                cac_bang[theo] = bang
+            ket_qua[str(muc["ten"])] = self._tra_loi_mot(cac_bang[theo], muc)
+        return ket_qua, cac_bang
     
 def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
