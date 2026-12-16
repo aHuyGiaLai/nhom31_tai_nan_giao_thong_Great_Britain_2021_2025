@@ -42,11 +42,8 @@ def _lay_duong_dan(cau_hinh: CauHinh, thu_muc_goc: Path) -> dict[str, Path]:
             raise CauHinhError(f"duong_dan.{ten} phai la duong dan khong rong.")
         duong_dan[ten] = (thu_muc_goc / gia_tri).resolve()
 
-    thu_muc_tho = (thu_muc_goc / "data" / "raw").resolve()
     for ten, dich in duong_dan.items():
-        if ten != "raw" and (
-            dich.is_relative_to(duong_dan["raw"]) or dich.is_relative_to(thu_muc_tho)
-        ):
+        if ten != "raw" and dich.is_relative_to(duong_dan["raw"]) :
             raise CauHinhError(f"duong_dan.{ten} phai nam ngoai thu muc du lieu tho.")
     return duong_dan
 
