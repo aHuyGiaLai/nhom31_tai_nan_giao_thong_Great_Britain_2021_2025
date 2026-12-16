@@ -1,6 +1,5 @@
-"""Kiem thu offline bang du lieu nho, khong doc data/raw."""
+"""Kiem thu lam sach va thong ke tren bang mau, khong can data/raw."""
 
-from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -9,7 +8,9 @@ import pytest
 import yaml
 from pandas.testing import assert_frame_equal
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+THU_MUC_GOC = Path(__file__).resolve().parents[1]
+TEP_MAU = Path(__file__).resolve().parent / "du_lieu_mau" / "lam_sach_mau.csv"
+sys.path.insert(0, str(THU_MUC_GOC / "src"))
 
 from tai_nan_gb.cau_hinh import CauHinh
 from tai_nan_gb.lam_sach import BoLamSachTaiNan, lam_sach, thong_ke_lam_sach
@@ -17,139 +18,125 @@ from tai_nan_gb.lop_co_so import BangRongError, CauHinhError, CotRongError, LoiN
 
 
 @pytest.fixture
-def cau_hinh():
-    ...
+def bang() -> pd.DataFrame:
+    return pd.read_csv(TEP_MAU, dtype={"collision_index": "string", "age_of_casualty": "string"})
 
 
 @pytest.fixture
-def bang():
-    ...
+def cau_hinh() -> dict:
+    return yaml.safe_load((THU_MUC_GOC / "cau_hinh.yaml").read_text(encoding="utf-8"))
 
 
-def test_lam_sach_du_lieu_thuong(bang):
-    ...
+def test_lam_sach_du_lieu_thuong(bang: pd.DataFrame) -> None:
+    sach = lam_sach(bang)
+
+    assert sach["collision_index"].tolist() == ["001", "002", "003"]
+    assert sach["gio"].tolist() == [8, 16, 18]
+    assert sach["date"].iloc[0] == pd.Timestamp("2024-01-01")
+    assert sach["road_type"].tolist() == ["Dual carriageway", "Single carriageway", "Roundabout"]
+    assert sach["casualty_severity"].tolist() == ["Serious", "Fatal", "Slight"]
+    assert str(sach["age_of_casualty"].dtype) == "Int64"
+    assert sach["age_of_casualty"].iloc[0] == 35
+    assert sach["age_of_casualty"].iloc[1:].isna().all()
+    assert sach["longitude"].iloc[0] == -1.0
+    assert "ghi_chu" not in sach.columns
 
 
-def test_lam_sach_khong_sua_dau_vao_va_lap_lai(bang, cau_hinh):
-    ...
+def test_lam_sach_khong_sua_dau_vao_va_lap_lai(bang: pd.DataFrame) -> None:
+    bang.index = pd.Index([4, 4, 8, 9], name="dong")
+    ban_goc = bang.copy(deep=True)
+
+    lan_dau = lam_sach(bang)
+    lan_sau = lam_sach(bang)
+
+    assert_frame_equal(bang, ban_goc)
+    assert_frame_equal(lan_dau, lan_sau)
+    assert lan_dau.attrs == lan_sau.attrs
+    assert lan_dau.index.equals(pd.Index([4, 4, 8], name="dong"))
 
 
-def test_thong_ke_lam_sach_doi_chieu_tinh_tay(bang):
-    # 1 ma thieu + 2 o NA o cot bi bo; 1 dong trung.
-    # 3 nam + 3 ma nan nhan + 2 tuoi + 3 ngay + 3 gio = 14 o sai kieu.
-    # 6 danh muc x 3 dong - 1 ma road_type chua biet = 17 o doi nhan.
-    ...
+def test_thong_ke_lam_sach_doi_chieu_tinh_tay(bang: pd.DataFrame) -> None:
+    sach = lam_sach(bang)
+
+    # 1 tuoi ma -1 va 2 o ghi_chu bi loai. O ghi_chu chi co dau cach chi dem mot lan.
+    # 1 dong trung. 2 o tuoi va 6 o ngay/gio duoc chuyen. 6 danh muc tren 3 dong doi nhan.
+    assert thong_ke_lam_sach(bang, sach) == {
+        "gia_tri_thieu": 3,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 8,
+        "danh_muc_chuan_hoa": 18,
+    }
 
 
-def test_lam_sach_bang_rong(bang):
-    ...
+def test_lam_sach_bang_rong(bang: pd.DataFrame) -> None:
+    with pytest.raises(BangRongError):
+        lam_sach(bang.iloc[:0])
 
 
-def test_lam_sach_thieu_cot(bang):
-    ...
+def test_lam_sach_thieu_cot_bat_buoc(bang: pd.DataFrame) -> None:
+    with pytest.raises(ThieuCotError, match="time"):
+        lam_sach(bang.drop(columns="time"))
 
 
-def test_lam_sach_cot_toan_thieu(bang):
-    ...
+def test_lam_sach_cot_bat_buoc_toan_thieu(bang: pd.DataFrame) -> None:
+    bang["time"] = "sai"
+
+    with pytest.raises(CotRongError, match="time"):
+        lam_sach(bang)
 
 
-def test_lam_sach_loai_dong_thieu_khoa(bang):
-    ...
+@pytest.mark.parametrize("cot", ["collision_index", "casualty_reference"])
+def test_lam_sach_loai_dong_thieu_khoa(bang: pd.DataFrame, cot: str) -> None:
+    bang.loc[1, cot] = pd.NA
+
+    sach = lam_sach(bang)
+
+    assert sach["collision_index"].tolist() == ["001", "003"]
+    assert sach.index.tolist() == [0, 2]
 
 
-def test_lam_sach_tuoi_ngoai_mien(bang):
-    ...
+@pytest.mark.parametrize("tuoi_sai", ["111", "4.5"])
+def test_lam_sach_tuoi_ngoai_mien_hoac_khong_nguyen(bang: pd.DataFrame, tuoi_sai: str) -> None:
+    bang.loc[2, "age_of_casualty"] = tuoi_sai
+
+    sach = lam_sach(bang)
+
+    assert len(sach) == 3
+    assert pd.isna(sach.loc[2, "age_of_casualty"])
 
 
-def test_lam_sach_so_nguyen_khong_cat_phan_le(bang):
-    ...
+def test_lam_sach_loc_nam_theo_cau_hinh(bang: pd.DataFrame, cau_hinh: dict) -> None:
+    cau_hinh["nguong_lam_sach"]["nam_ket_thuc"] = 2024
+
+    sach = BoLamSachTaiNan(CauHinh(cau_hinh)).lam_sach(bang)
+
+    assert sach["collision_index"].tolist() == ["001"]
 
 
-def test_lam_sach_loc_nam_theo_cau_hinh(bang, cau_hinh):
-    ...
+def test_lam_sach_nguong_thieu_khong_hop_le(bang: pd.DataFrame, cau_hinh: dict) -> None:
+    cau_hinh["nguong_lam_sach"]["ty_le_thieu_toi_da"] = 1.1
+
+    with pytest.raises(CauHinhError, match="ty_le_thieu_toi_da"):
+        BoLamSachTaiNan(CauHinh(cau_hinh)).lam_sach(bang)
 
 
-def test_lam_sach_loc_het_dong(bang, cau_hinh):
-    ...
+def test_thong_ke_lam_sach_thieu_metadata(bang: pd.DataFrame) -> None:
+    with pytest.raises(LoiNhom, match="Thieu metadata"):
+        thong_ke_lam_sach(bang, bang.copy())
 
 
-def test_lam_sach_nguong_thieu_bang_nguong_thi_giu(bang, cau_hinh):
-    ...
+@pytest.mark.parametrize("gia_tri", [-1, True])
+def test_thong_ke_lam_sach_bo_dem_sai(bang: pd.DataFrame, gia_tri: int) -> None:
+    sach = lam_sach(bang)
+    sach.attrs["thong_ke_lam_sach"]["so_luong"]["ban_ghi_trung"] = gia_tri
+
+    with pytest.raises(LoiNhom, match="So dem"):
+        thong_ke_lam_sach(bang, sach)
 
 
-def test_lam_sach_nhan_da_chuan_hoa(bang):
-    ...
+def test_thong_ke_lam_sach_tra_ban_sao(bang: pd.DataFrame) -> None:
+    sach = lam_sach(bang)
+    thong_ke = thong_ke_lam_sach(bang, sach)
+    thong_ke["ban_ghi_trung"] = 0
 
-
-def test_lam_sach_khong_trung_sau_khi_bo_cot(bang):
-    ...
-
-
-@pytest.mark.parametrize("truong, gia_tri", [
-    ("ty_le_thieu_toi_da", 2), ("tuoi_toi_da", -1), ("nam_bat_dau", "2023"),
-])
-def test_lam_sach_cau_hinh_sai(bang, cau_hinh, truong, gia_tri):
-    ...
-
-
-def test_thong_ke_lam_sach_thieu_metadata(bang):
-    ...
-
-
-@pytest.mark.parametrize("sua_bang_goc", [True, False])
-def test_thong_ke_lam_sach_phat_hien_bang_bi_sua(bang, sua_bang_goc):
-    ...
-
-
-def test_thong_ke_lam_sach_tra_ban_sao(bang):
-    ...
-
-
-def test_lam_sach_ma_dang_so_thuc_va_chuoi(bang):
-    ...
-
-
-def test_lam_sach_dau_vao_khong_hop_le(bang):
-    ...
-
-
-def test_thong_ke_lam_sach_bo_dem_sai(bang):
-    ...
-
-
-@pytest.mark.parametrize('gia_tri', [float('inf'), float('nan'), True, '0.5'])
-def test_cau_hinh_nguong_khong_hop_le(bang, cau_hinh, gia_tri):
-    ...
-
-
-def test_cot_dan_xuat_khong_ghi_de_khoa(bang, cau_hinh):
-    ...
-
-
-def test_o_thieu_khong_dem_lap_khi_bo_cot(bang):
-    ...
-
-
-def test_cot_phu_co_gia_tri_list_bao_loi_rieng(bang):
-    ...
-
-
-def test_lam_sach_ten_cot_lay_tu_cau_hinh(bang, cau_hinh):
-    ...
-
-
-def test_lam_sach_chinh_tuoi_toi_thieu_trong_cau_hinh(bang, cau_hinh):
-    ...
-
-
-def test_lam_sach_cot_loai_dong_doc_tu_cau_hinh(bang, cau_hinh):
-    ...
-
-
-def test_lam_sach_danh_sach_ma_thieu_doc_tu_cau_hinh(bang, cau_hinh):
-    ...
-
-
-@pytest.mark.parametrize('khoa', ['cot_thoi_gian', 'xu_ly_thieu'])
-def test_lam_sach_cau_hinh_thieu_muc_moi(cau_hinh, khoa):
-    ...
+    assert thong_ke_lam_sach(bang, sach)["ban_ghi_trung"] == 1
