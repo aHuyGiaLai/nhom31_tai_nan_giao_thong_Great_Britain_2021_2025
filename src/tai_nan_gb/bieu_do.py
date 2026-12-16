@@ -195,21 +195,6 @@ class VeBieuDo:
         if not isinstance(danh_sach, list) or not danh_sach:
             raise CauHinhError("cau_hinh.yaml: 'bieu_do.danh_sach' phai la danh sach khong rong")
 
-        for muc in danh_sach:
-            if not isinstance(muc, dict):
-                raise CauHinhError("cau_hinh.yaml: moi muc trong 'bieu_do.danh_sach' phai la dict")
-            for khoa in ("ten", "loai", "x", "do"):
-                if not isinstance(muc.get(khoa), str) or not muc[khoa].strip():
-                    raise CauHinhError(
-                        f"cau_hinh.yaml: thieu khoa '{khoa}' trong cau hinh bieu do"
-                    )
-            if muc["loai"] not in self.LOAI_HO_TRO:
-                raise CauHinhError(f"cau_hinh.yaml: loai bieu do khong ho tro '{muc['loai']}'")
-            if muc["loai"] == "nhiet":
-                if not isinstance(muc.get("y"), str) or not muc["y"].strip():
-                    raise CauHinhError(
-                        f"cau_hinh.yaml: bieu do nhiet '{muc['ten']}' bat buoc co khoa 'y'"
-                    )
 
     def _luu_hinh(self, fig: Figure, duong_dan_ra: Path) -> Path:
         """Ghi doi tuong Figure ra tep PNG theo DPI da cau hinh."""
