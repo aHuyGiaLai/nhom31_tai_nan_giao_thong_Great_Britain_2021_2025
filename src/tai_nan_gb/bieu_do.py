@@ -36,15 +36,30 @@ class VeBieuDo:
 
     @property
     def dpi(self) -> int:
-        """Do phan giai DPI dung khi xuat tep anh PNG."""
+        """Lay do phan giai DPI dung khi xuat tep anh PNG.
+
+        Tra ve:
+            So nguyen bieu dien do phan giai DPI doc tu cau hinh.
+
+        Ngoai le:
+            CauHinhError: khi thieu khoa `bieu_do.dpi` trong cau hinh.
+        """
         return self._cau_hinh["bieu_do.dpi"]
 
     def __len__(self) -> int:
-        """Tra ve so luong bieu do da ve trong lan chay gan nhat."""
+        """Tra ve so luong bieu do da ve trong lan chay gan nhat.
+
+        Tra ve:
+            So nguyen la so tep bieu do da duoc tao.
+        """
         return len(self._da_ve)
 
     def __repr__(self) -> str:
-        """Chuoi mo ta tom tat trang thai doi tuong VeBieuDo."""
+        """Tao chuoi mo ta tom tat trang thai doi tuong VeBieuDo.
+
+        Tra ve:
+            Chuoi mo ta gom gia tri `dpi` va so luong bieu do da ve.
+        """
         return f"VeBieuDo(dpi={self.dpi}, so_bieu_do={len(self._da_ve)})"
 
     def ve_tat_ca(self, df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
@@ -104,6 +119,7 @@ class VeBieuDo:
             BangRongError: khi bang du lieu rong.
             ThieuCotError: khi thieu cot nhom hoac cot chi so bat buoc.
             CotRongError: khi cot bat buoc chi toan gia tri null.
+            GiaTriCotKhongHopLeError: khi cot muc do chua duoc chuan hoa nhan.
             GhiTepError: khi khong luu duoc tep anh ra dia.
         """
         cot_x, cot_y, chi_so = muc["x"], muc["y"], muc["do"]
@@ -154,6 +170,7 @@ class VeBieuDo:
             BangRongError: khi bang du lieu rong.
             ThieuCotError: khi thieu cot nhom hoac cot chi so bat buoc.
             CotRongError: khi cot bat buoc chi toan gia tri null.
+            GiaTriCotKhongHopLeError: khi cot muc do chua duoc chuan hoa nhan.
             GhiTepError: khi khong luu duoc tep anh ra dia.
         """
         cot_x, chi_so = muc["x"], muc["do"]
@@ -184,7 +201,12 @@ class VeBieuDo:
         return self._luu_hinh(fig, duong_dan_ra)
 
     def _kiem_tra_cau_hinh(self) -> None:
-        """Kiem tra tinh hop le cua khoi cau hinh bieu_do."""
+        """Kiem tra tinh hop le cua khoi cau hinh `bieu_do`.
+
+        Ngoai le:
+            CauHinhError: khi `bieu_do.dpi` nho hon muc toi thieu hoac
+                `bieu_do.danh_sach` khong phai danh sach khong rong.
+        """
         dpi = self.dpi
         if isinstance(dpi, bool) or not isinstance(dpi, int) or dpi < self.DPI_TOI_THIEU:
             raise CauHinhError(
@@ -197,7 +219,18 @@ class VeBieuDo:
 
 
     def _luu_hinh(self, fig: Figure, duong_dan_ra: Path) -> Path:
-        """Ghi doi tuong Figure ra tep PNG theo DPI da cau hinh."""
+        """Ghi doi tuong Figure ra tep PNG theo DPI da cau hinh.
+
+        Tham so:
+            fig: doi tuong Figure cua Matplotlib can luu.
+            duong_dan_ra: duong dan tep .png dich.
+
+        Tra ve:
+            Duong dan tep anh da duoc ghi ra dia.
+
+        Ngoai le:
+            GhiTepError: khi thu muc cha khong hop le hoac xay ra loi ghi tep.
+        """
         thu_muc = duong_dan_ra.parent
         if thu_muc.exists() and not thu_muc.is_dir():
             raise GhiTepError(f"Duong dan dau ra khong phai thu muc: {thu_muc}")
@@ -210,7 +243,18 @@ class VeBieuDo:
         return duong_dan_ra
 
     def _sap_xep_nhan(self, cot: str, gia_tri_hien_co: list[Any]) -> list[Any]:
-        """Sap xep thu tu nhan truc theo bang_ma trong cau hinh hoac theo gia tri so."""
+        """Sap xep thu tu nhan truc theo bang_ma trong cau hinh hoac gia tri so.
+
+        Tham so:
+            cot: ten cot dang duoc bieu dien tren truc.
+            gia_tri_hien_co: danh sach cac nhan xuat hien trong bang xoay.
+
+        Tra ve:
+            Danh sach nhan da duoc sap xep theo thu tu chuan, theo so hoac chuoi.
+
+        Ngoai le:
+            CauHinhError: khi thieu khoa `chuan_hoa_danh_muc.bang_ma` trong cau hinh.
+        """
         bang_ma = self._cau_hinh["chuan_hoa_danh_muc.bang_ma"]
         if cot in bang_ma and isinstance(bang_ma[cot], dict):
             thu_tu_chuan = list(bang_ma[cot].values())
