@@ -2,7 +2,7 @@
 
 ## Cau hoi phan tich
 
-> Tai nạn giao thông tập trung vào khung giờ nào trong tuần, và mức tập trung đó khác nhau ra sao giữa các loại đường?
+> Tai nạn giao thông tập trung vào khung giờ nào trong tuần, và số vụ cũng như tỷ lệ thương vong nghiêm trọng khác nhau ra sao giữa các loại đường?
 
 Cụ thể, quy trình phân tích (cấu hình tại `cau_hinh.yaml`) trả lời trực tiếp 3 chỉ số sau:
 
@@ -146,33 +146,29 @@ nhom31_tai_nan_giao_thong_Great_Britain_2020_2025/
 
 ## Quyet dinh lam sach du lieu
 
-Quy trình làm sạch trong `BoLamSachTaiNan` (`src/tai_nan_gb/lam_sach.py`) vận hành bất biến trên bảng đã ghép (`652.821` dòng, `65` cột → `652.821` dòng, `66` cột sau khi tạo cột dẫn xuất `gio`) theo các quy tắc khai báo trong `cau_hinh.yaml`:
+Quy trình làm sạch trong `BoLamSachTaiNan` (`src/tai_nan_gb/lam_sach.py`) vận hành bất biến trên bảng đã ghép (`652.821` dòng, `65` cột → `652.763` dòng, `64` cột sau khi loại `58` dòng thiếu tọa độ, loại `2` cột thiếu > 50% và tạo cột dẫn xuất `gio`) theo các quy tắc khai báo trong `cau_hinh.yaml`:
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | :--- | :--- | :--- |
-| **Mã thiếu quy ước `-1` và chuỗi rỗng** (`20.418` ô trên các cột thuộc tính như `age_of_casualty`, `sex_of_casualty`, `road_type`, `urban_or_rural_area`, v.v.) | Chuyển chuỗi rỗng và giá trị `-1` trên đúng danh sách `chuan_hoa_danh_muc.cot_ma_thieu` thành `NA`; giữ nguyên giá trị âm hợp lệ ở các cột tọa độ (như kinh độ). | Tránh hiểu nhầm mã `-1` của chuẩn STATS19 là giá trị số/danh mục hợp lệ, đồng thời không làm hỏng dữ liệu địa lý mang dấu âm. |
-| **Bản ghi trùng lặp hoàn toàn** (`0` dòng phát hiện trên tập 2021–2025) | Kiểm tra và loại bỏ bằng `drop_duplicates()` trước các bước chuẩn hóa. | Bảo đảm mỗi dòng ứng với đúng một nạn nhân duy nhất, phòng ngừa đếm lặp khi thay đổi nguồn dữ liệu đầu vào. |
+| **Mã thiếu quy ước `-1` và chuỗi rỗng** | Chuyển chuỗi rỗng và giá trị `-1` trên đúng danh sách `chuan_hoa_danh_muc.cot_ma_thieu` thành `NA`; giữ nguyên giá trị âm hợp lệ ở các cột tọa độ (`longitude`). | Tránh hiểu nhầm mã `-1` của chuẩn STATS19 là giá trị số/danh mục hợp lệ, đồng thời không làm hỏng dữ liệu địa lý mang dấu âm. |
+| **Thiếu tọa độ định vị & cột phụ thiếu > 50%** | Loại dòng thiếu khóa chính (`collision_index`, `casualty_reference`) hoặc thiếu tọa độ (`longitude`). | Loại bỏ các hồ sơ tai nạn không xác định được vị trí địa lý và các cột rỗng quá nửa dữ liệu. |
 | **Sai lệch kiểu dữ liệu & chuỗi ngày/giờ thô** (`1.305.642` ô xử lý, gồm toàn bộ `652.821` giá trị `date` và `652.821` giá trị `time`) | Ép kiểu các cột định danh (`collision_index`, `collision_ref_no`, LSOA) về `string`, các cột đếm/tuổi về `Int64`, và phân tích `date` (`%d/%m/%Y`), `time` (`%H:%M`) sang `datetime`; trích thêm cột dẫn xuất `gio` (`Int64`). | Ngăn mất số `0` đầu ở mã định danh, hỗ trợ `NA` an toàn với kiểu nguyên `Int64`, và tạo cột `gio` chuẩn xác để gom nhóm theo khung giờ. |
-| **Giá trị tuổi ngoài miền hợp lệ** (`age_of_casualty < 0` hoặc `> 110`) | Chuyển các giá trị ngoài `[0, 110]` thành `NA` thay vì xóa cả dòng. | Giữ lại hồ sơ vụ tai nạn và thương vong để không làm sai lệch tổng số vụ (`so_vu`) và tỷ lệ nghiêm trọng theo loại đường/khung giờ. |
-| **Thiếu khóa chính & cột phụ thiếu nhiều** (`0` dòng thiếu khóa, `0` cột bị loại do vượt ngưỡng `50%`) | Chỉ loại dòng nếu thiếu khóa ghép `collision_index` hoặc `casualty_reference`; loại cột không bắt buộc nếu tỷ lệ thiếu `> 0.5`; giữ lại `NA` ở các cột còn lại. | Bảo toàn tối đa số quan sát hợp lệ (`652.821 / 652.821` dòng được giữ) và không làm rỗng các cột phục vụ phân tích chính. |
-| **Mã số danh mục khó đọc** (`4.563.435` ô trên 7 cột: `collision_severity`, `casualty_severity`, `casualty_class`, `sex_of_casualty`, `day_of_week`, `road_type`, `urban_or_rural_area`) | Ánh xạ mã số STATS19 sang nhãn tiếng Anh tường minh theo `chuan_hoa_danh_muc.bang_ma`; giữ nguyên mã lạ nếu không có trong bảng tra cứu. | Giúp bảng tổng hợp, JSON đầu ra và nhãn trục biểu đồ trực quan, dễ đối chiếu với tài liệu DfT mà không làm mất dữ liệu ngoại lệ. |
-
 ## Ket qua chinh
 
-Chạy toàn bộ pipeline (`python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml`) trên dữ liệu 2021–2025 hoàn tất trong **`45,52` giây** (`652.821` dòng nạn nhân sạch ứng với `513.801` vụ tai nạn duy nhất, `seed = 20262`). Kết quả chính trong `ket_qua/tom_tat.json`:
+Chạy toàn bộ pipeline (`python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml`) trên dữ liệu 2021–2025 hoàn tất trong **`39,62` giây** (`652.763` dòng nạn nhân sạch ứng với `513.748` vụ tai nạn duy nhất, `seed = 20262`). Kết quả chính trong `ket_qua/tom_tat.json`:
 
-1. **Khung giờ có nhiều vụ tai nạn nhất (`khung_gio_nhieu_nhat`):** **`Friday - 15`** (Thứ Sáu, khung 15:00–15:59) với **`7.671` vụ** (`9.718` nạn nhân, tỷ lệ nghiêm trọng `19,20%`). Các khung giờ cao điểm kế tiếp cũng tập trung vào chiều muộn các ngày trong tuần: Thứ Sáu 16h (`7.413` vụ), Thứ Sáu 17h (`7.328` vụ), Thứ Tư 17h (`7.297` vụ) và Thứ Ba 17h (`7.281` vụ). Ngược lại, số vụ thấp nhất rơi vào rạng sáng ngày thường (Thứ Ba 3h: `294` vụ; Thứ Năm 4h: `295` vụ), nhưng tỷ lệ thương vong nghiêm trọng ở khung giờ này lại cao hơn rõ rệt (`28,61%`–`29,49%`).
-2. **Loại đường ghi nhận nhiều vụ tai nạn nhất (`loai_duong_nhieu_vu_nhat`):** **`Single carriageway`** với **`373.065` vụ** (chiếm **`72,61%`** tổng số vụ) và **`471.450` nạn nhân**.
+1. **Khung giờ có nhiều vụ tai nạn nhất (`khung_gio_nhieu_nhat`):** **`Friday - 15`** (Thứ Sáu, khung 15:00–15:59) với **`7.670` vụ** (`9.717` nạn nhân, tỷ lệ nghiêm trọng `19,20%`). Các khung giờ cao điểm kế tiếp cũng tập trung vào chiều muộn các ngày trong tuần: Thứ Sáu 16h (`7.413` vụ), Thứ Sáu 17h (`7.328` vụ), Thứ Tư 17h (`7.296` vụ) và Thứ Ba 17h (`7.280` vụ). Ngược lại, số vụ thấp nhất rơi vào rạng sáng ngày thường (Thứ Ba 3h: `294` vụ; Thứ Năm 4h: `295` vụ), nhưng tỷ lệ thương vong nghiêm trọng ở khung giờ này lại cao hơn rõ rệt (`28,61%`–`29,49%`).
+2. **Loại đường ghi nhận nhiều vụ tai nạn nhất (`loai_duong_nhieu_vu_nhat`):** **`Single carriageway`** với **`373.025` vụ** (chiếm **`72,61%`** tổng số vụ) và **`471.405` nạn nhân**.
 3. **Loại đường có tỷ lệ thương vong nghiêm trọng cao nhất (`ty_le_nghiem_trong_cao_nhat_theo_loai_duong`):** **`Single carriageway (22,64%)`** — dẫn đầu cả về quy mô số vụ lẫn mức độ nghiêm trọng.
 
 Chi tiết phân bố theo loại đường (`ket_qua/bang/b2_tong_hop_road_type.csv`):
 
 | Loại đường (`road_type`) | Số vụ (`so_vu`) | Tổng nạn nhân (`tong_nan_nhan`) | Tỷ lệ nghiêm trọng (`ty_le_fatal_serious`) |
 | :--- | :---: | :---: | :---: |
-| `Single carriageway` | 373.065 | 471.450 | 22,64% |
-| `Dual carriageway` | 76.119 | 105.094 | 18,58% |
-| `Roundabout` | 31.178 | 37.451 | 15,16% |
-| `Unknown` | 13.060 | 14.178 | 8,55% |
+| `Single carriageway` | 373.025 | 471.405 | 22,64% |
+| `Dual carriageway` | 76.111 | 105.086 | 18,58% |
+| `Roundabout` | 31.175 | 37.448 | 15,15% |
+| `Unknown` | 13.058 | 14.176 | 8,55% |
 | `One way street` | 11.550 | 13.000 | 16,55% |
 | `Slip road` | 8.829 | 11.648 | 14,78% |
 

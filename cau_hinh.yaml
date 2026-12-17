@@ -53,21 +53,22 @@ nguong_lam_sach:
   ty_le_thieu_toi_da: 0.5           # cot khong bat buoc thieu qua ty le nay thi bo
   cot_tuoi: age_of_casualty
   tuoi_toi_thieu: 0
-  tuoi_toi_da: 110                  # tuoi vuot nguong coi la loi nhap
+  tuoi_toi_da: 80                  # tuoi vuot nguong coi la loi nhap
   cot_nam: collision_year
   nam_bat_dau: null                 # null = lay theo du lieu
   nam_ket_thuc: null
 
 xu_ly_thieu:
   # Ket hop voi ghep.khoa; chi bo dong thieu cac cot nay, giu NA con lai.
-  cot_loai_dong: [casualty_reference]
+  cot_loai_dong: [casualty_reference, longitude]
 
 chuan_hoa_danh_muc:
   ma_thieu: [-1]
   # Chi ap dung ma thieu tren cac cot nay, khong ap dung cho kinh do.
   cot_ma_thieu: [collision_severity, casualty_severity, casualty_class,
                 sex_of_casualty, day_of_week, road_type, urban_or_rural_area,
-                age_of_casualty, casualty_reference, collision_year]
+                age_of_casualty, casualty_reference, collision_year,
+                local_authority_district, casualty_distance_banding]
   bang_ma:
     collision_severity: {1: Fatal, 2: Serious, 3: Slight}
     casualty_severity: {1: Fatal, 2: Serious, 3: Slight}
