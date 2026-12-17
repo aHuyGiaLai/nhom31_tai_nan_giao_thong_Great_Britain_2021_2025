@@ -1,4 +1,3 @@
-import logging
 from pathlib import Path
 from typing import Any
 
@@ -9,8 +8,6 @@ import pandas as pd
 from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError, CauHinhError, GhiTepError
 from .phan_tich import TongHop
-
-logger = logging.getLogger(__name__)
 
 
 class VeBieuDo:
@@ -87,7 +84,6 @@ class VeBieuDo:
             raise GhiTepError(f"Duong dan dau ra khong phai thu muc: {thu_muc}")
 
         danh_sach = self._cau_hinh["bieu_do.danh_sach"]
-        logger.info("Bat dau ve %d bieu do vao '%s'", len(danh_sach), thu_muc)
 
         ket_qua: list[Path] = []
         for muc in danh_sach:
@@ -99,7 +95,6 @@ class VeBieuDo:
             ket_qua.append(tep_ra)
 
         self._da_ve = ket_qua
-        logger.info("Hoan tat ve %d bieu do", len(self._da_ve))
         return list(self._da_ve)
 
     def ve_ban_do_nhiet(
@@ -244,7 +239,6 @@ class VeBieuDo:
             fig.savefig(duong_dan_ra, dpi=self.dpi, bbox_inches="tight")
         except OSError as exc:
             raise GhiTepError(f"Khong ghi duoc tep bieu do '{duong_dan_ra}': {exc}")
-        logger.info("Da luu bieu do '%s' (%d dpi)", duong_dan_ra, self.dpi)
         return duong_dan_ra
 
     def _sap_xep_nhan(self, cot: str, gia_tri_hien_co: list[Any]) -> list[Any]:

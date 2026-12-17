@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 import pandas as pd
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -9,8 +8,6 @@ from abc import ABC, abstractmethod
 # Chi dung de kiem tra kieu du lieu, tranh loi circular import
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
-
-logger = logging.getLogger(__name__)
 
 
 class LoiNhom(Exception):
@@ -91,14 +88,12 @@ class NguonNap(ABC):
         if not thu_muc.is_dir():
             raise NapDuLieuError(f"Dau vao phai la thu muc chua hai tep {self._loai}: {thu_muc}")
 
-        logger.info("Bat dau nap %s: %s", self._loai.upper(), thu_muc)
         _, chinh, phu = self._cau_hinh.nguon_ghep(self._loai)
         cac_bang = []
         for nguon in (chinh, phu):
             tep = thu_muc / nguon["tep"]
             df = self._doc_tep(tep)
             self._kiem_tra_bang(df, tep, nguon["ten"])
-            logger.info("Doc %s: vao=%s, ra=%s, loai=0", tep, len(df), len(df))
             cac_bang.append(df)
         return self._ghep(*cac_bang)
 
@@ -135,7 +130,7 @@ class NguonNap(ABC):
             raise ThieuCotError(f"Tep {tep}: thieu cot {', '.join(cot_thieu)}.")
 
     def _ghep(self, chinh: pd.DataFrame, phu: pd.DataFrame) -> pd.DataFrame:
-        """Ghep trai theo khoa cau hinh va ghi nhan khoa khong khop.
+        """Ghep trai theo khoa cau hinh.
 
         Tham so:
             chinh: bang nguon chinh da du cot.
@@ -147,7 +142,6 @@ class NguonNap(ABC):
         """
         ghep = self._cau_hinh["ghep"]
         khoa = ghep["khoa"]
-        so_dong_phu = len(phu)
         # Pandas co the ghep hai khoa NA voi nhau.
         co_khoa = phu[khoa].replace(r"^\s*$", pd.NA, regex=True).notna().all(axis=1)
         phu = phu.loc[co_khoa]
@@ -163,17 +157,6 @@ class NguonNap(ABC):
         except (ValueError, TypeError) as loi:
             raise NapDuLieuError(f"Khong ghep duoc theo khoa {khoa}: {loi}") from loi
 
-        khoa_chinh = pd.MultiIndex.from_frame(chinh[khoa])
-        khoa_phu = pd.MultiIndex.from_frame(phu[khoa])
-        logger.info(
-            "Ghep: chinh_vao=%s, phu_vao=%s, ra=%s, loai_chinh=0, phu_thieu_khoa=%s",
-            len(chinh), so_dong_phu, len(ket_qua), so_dong_phu - len(phu),
-        )
-        logger.info(
-            "Khoa khong khop: %s dong nguon chinh, %s khoa nguon phu",
-            (~khoa_chinh.isin(khoa_phu)).sum(),
-            (~khoa_phu.isin(khoa_chinh)).sum(),
-        )
         return ket_qua
 
 

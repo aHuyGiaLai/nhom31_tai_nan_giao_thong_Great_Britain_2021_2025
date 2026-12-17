@@ -211,10 +211,3 @@ class CauHinh:
             Khong co.
         """
         return f"CauHinh(khoa={list(self._du_lieu)})"
-
-
-if __name__ == "__main__":
-    tep = Path(__file__).resolve().parents[2] / "cau_hinh.yaml"
-    cau_hinh = CauHinh.tu_tep(tep)
-    print(cau_hinh["nguong_lam_sach"])
-    print(cau_hinh)

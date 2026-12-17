@@ -6,24 +6,18 @@ Thong ke cua lan lam sach duoc luu trong DataFrame.attrs.
 """
 
 import math
-import logging
 import pandas as pd
-from pathlib import Path
 from typing import TYPE_CHECKING
 from .lop_co_so import (
     LoiNhom,
     CauHinhError,
     CotRongError,
     BangRongError,
-    NguonNap,
     ThieuCotError,
 )
 
 if TYPE_CHECKING:
     from .cau_hinh import CauHinh
-
-
-logger = logging.getLogger(__name__)
 
 
 class BoLamSachTaiNan:
@@ -65,7 +59,6 @@ class BoLamSachTaiNan:
         """
         cot_loai_dong, cot_bao_ve = self._kiem_tra_cau_hinh()
         self._kiem_tra_bang(df, cot_bao_ve)
-        logger.info("Bat dau lam sach: vao=%s", len(df))
 
         # Index tam theo vi tri giup dem dung tung o khi index goc bi trung.
         try:
@@ -73,7 +66,6 @@ class BoLamSachTaiNan:
         except TypeError as loi:
             raise LoiNhom("Bang phai chua gia tri don, khong chua list/dict trong o.") from loi
         so_trung = len(df) - len(sach)
-        logger.info("Loai ban ghi trung: %s dong", so_trung)
 
         o_thieu = self._chuan_hoa_ma_thieu(sach)
         kieu_sai = self._chuyen_kieu(sach) + self._chuyen_ngay_gio(sach)
@@ -92,9 +84,6 @@ class BoLamSachTaiNan:
                 "danh_muc_chuan_hoa": doi_nhan,
             },
         }
-        logger.info(
-            "Xong lam sach: vao=%s, ra=%s, loai=%s", len(df), len(sach), len(df) - len(sach),
-        )
         return sach
 
     def _kiem_tra_cau_hinh(self) -> tuple[list[str], list[str]]:
@@ -247,7 +236,6 @@ class BoLamSachTaiNan:
         tuoi = pd.to_numeric(df[cot_tuoi], errors="coerce")
         ngoai_mien = tuoi.notna() & ~tuoi.between(nguong["tuoi_toi_thieu"], nguong["tuoi_toi_da"])
         df[cot_tuoi] = df[cot_tuoi].mask(ngoai_mien)
-        logger.info("Tuoi ngoai mien chuyen NA: %s o", ngoai_mien.sum())
 
         dau, cuoi = nguong["nam_bat_dau"], nguong["nam_ket_thuc"]
         if dau is None and cuoi is None:
@@ -261,7 +249,6 @@ class BoLamSachTaiNan:
             giu &= nam.le(cuoi).fillna(False)
         if not giu.any():
             raise BangRongError("Khong con dong sau khi loc nam.")
-        logger.info("Loc nam: loai=%s dong", (~giu).sum())
         return df.loc[giu].copy()
 
     def _loc_gia_tri_thieu(
@@ -286,7 +273,6 @@ class BoLamSachTaiNan:
         """
         self._kiem_tra_cot_rong(df, cot_giu)
         loai = df[cot_loai].isna().any(axis=1)
-        logger.info("Thieu khoa hoac ma nan nhan: loai=%s dong", loai.sum())
         if loai.any():
             for cot, gia_tri in df.loc[loai].items():
                 o_thieu.update((i, cot) for i in gia_tri.index[gia_tri.isna()])
@@ -298,11 +284,10 @@ class BoLamSachTaiNan:
         bo_cot = [cot for cot in df if cot not in cot_giu and df[cot].isna().mean() > nguong]
         for cot in bo_cot:
             o_thieu.update((i, cot) for i in df.index[df[cot].isna()])
-        logger.info("Cot phu thieu qua nguong: %s", bo_cot)
         return df.drop(columns=bo_cot) if bo_cot else df
 
     def _chuan_hoa_danh_muc(self, df: pd.DataFrame) -> int:
-        """Gan nhan theo bang ma, dem o doi gia tri va ghi log ma chua biet."""
+        """Gan nhan theo bang ma, dem o doi gia tri va giu ma chua biet."""
         so_doi = 0
         for cot, bang_ma in self._cau_hinh["chuan_hoa_danh_muc.bang_ma"].items():
             if cot not in df:
@@ -315,9 +300,6 @@ class BoLamSachTaiNan:
             moi = cu.astype("object").where(~da_biet, chuoi)
             moi = moi.where(nhan.isna(), nhan)
             so_doi += int((cu.notna() & cu.ne(moi).fillna(False)).sum())
-            la = cu.notna() & ~da_biet
-            if la.any():
-                logger.warning("Cot %s: giu %s ma chua biet", cot, la.sum())
             df[cot] = moi
         return so_doi
 
@@ -403,26 +385,3 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         LoiNhom: khi dau vao sai kieu, thieu metadata hoac bo dem sai.
     """
     return BoThongKeLamSach().thong_ke(truoc, sau)
-
-
-def main() -> None:
-    """Chay lam sach voi du lieu tho khai bao trong cau hinh mac dinh.
-
-    Tham so:
-        Khong co.
-    Tra ve:
-        Khong co. In kich thuoc bang truoc va sau cung bon bo dem.
-    Ngoai le:
-        LoiNhom: khi cau hinh, du lieu dau vao hoac ket qua khong hop le.
-    """
-    from .cau_hinh import CauHinh
-
-    cau_hinh = CauHinh.mac_dinh()
-    thu_muc_raw = Path(__file__).resolve().parents[2] / cau_hinh["duong_dan.raw"]
-    truoc = NguonNap.chon(thu_muc_raw, cau_hinh).nap(thu_muc_raw)
-    sau = BoLamSachTaiNan(cau_hinh).lam_sach(truoc)
-
-    print(f"Truoc lam sach: {len(truoc)} dong, {len(truoc.columns)} cot")
-    print(f"Sau lam sach: {len(sau)} dong, {len(sau.columns)} cot")
-    for ten, so_luong in thong_ke_lam_sach(truoc, sau).items():
-        print(f"{ten}: {so_luong}")
