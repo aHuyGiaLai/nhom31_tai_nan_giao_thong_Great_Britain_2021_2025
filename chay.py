@@ -185,7 +185,7 @@ def _bieu_do(cau_hinh: CauHinh, bang_sach: pd.DataFrame, thu_muc_hinh: Path) -> 
 
     thu_muc_hinh = thu_muc_hinh.resolve()
     bo_ve = VeBieuDo(cau_hinh)
-    for muc in bo_ve.danh_sach_bieu_do:
+    for muc in cau_hinh["bieu_do.danh_sach"]:
         ten_tep = f"{muc['ten']}.png"
         if Path(ten_tep).name != ten_tep:
             raise CauHinhError(f"Ten bieu do phai la ten tep: {muc['ten']}")
