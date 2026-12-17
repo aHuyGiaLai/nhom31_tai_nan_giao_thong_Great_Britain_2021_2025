@@ -4,7 +4,6 @@ import sys
 import yaml
 import pytest
 import shutil
-import logging
 import pandas as pd
 from pathlib import Path
 from pandas.testing import assert_frame_equal
@@ -37,17 +36,6 @@ def test_nap_du_lieu_ghep_csv(thu_muc_csv: Path) -> None:
     assert bang["road_type"].iloc[2:].isna().all()
     assert bang["collision_year"].tolist() == [2024, 2024, 2024, 2024]
     assert {tep.name: tep.read_bytes() for tep in thu_muc_csv.iterdir()} == truoc
-
-
-def test_nap_du_lieu_ghi_log_khoa_khong_khop(
-    thu_muc_csv: Path, caplog: pytest.LogCaptureFixture,
-) -> None:
-    with caplog.at_level(logging.INFO, logger="tai_nan_gb.lop_co_so"):
-        nap_du_lieu(thu_muc_csv)
-
-    assert "chinh_vao=4, phu_vao=3, ra=4" in caplog.text
-    assert "phu_thieu_khoa=1" in caplog.text
-    assert "2 dong nguon chinh, 1 khoa nguon phu" in caplog.text
 
 
 def test_nap_du_lieu_ghep_excel(

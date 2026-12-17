@@ -76,7 +76,6 @@ def _ghi_csv(bang: pd.DataFrame, tep: Path) -> None:
     _ghi_tep_nguyen_tu(
         tep, lambda tep_tam: bang.to_csv(tep_tam, index=False, encoding="utf-8"),
     )
-    logger.info("Da luu %d dong vao %s", len(bang), tep)
 
 
 def _doc_bang_truoc(bo_nap: NapCSV, tep: Path, giai_doan_truoc: str) -> pd.DataFrame:
@@ -108,10 +107,12 @@ def _nap(bo_nap: NapCSV, thu_muc_raw: Path, tep_da_ghep: Path) -> pd.DataFrame:
     """
     from tai_nan_gb.lop_co_so import NapDuLieuError
 
+    logger.info("Bat dau nap")
     if not thu_muc_raw.is_dir():
         raise NapDuLieuError(f"Thieu thu muc du lieu tho {thu_muc_raw}.")
     bang_tho = bo_nap.nap(thu_muc_raw)
     _ghi_csv(bang_tho, tep_da_ghep)
+    logger.info("Xong nap: %d dong", len(bang_tho))
     print("[xong] nap", flush=True)
     return bang_tho
 
@@ -130,9 +131,11 @@ def _lam_sach(
     """
     from tai_nan_gb.lam_sach import BoLamSachTaiNan, BoThongKeLamSach
 
+    logger.info("Bat dau lam sach: %d dong", len(bang_tho))
     bang_sach = BoLamSachTaiNan(cau_hinh).lam_sach(bang_tho)
     thong_ke = BoThongKeLamSach().thong_ke(bang_tho, bang_sach)
     _ghi_csv(bang_sach, tep_da_sach)
+    logger.info("Xong lam sach: %d dong, loai %d dong", len(bang_sach), len(bang_tho) - len(bang_sach))
     print("[xong] lam-sach", flush=True)
     return bang_sach, thong_ke
 
@@ -160,11 +163,6 @@ def _phan_tich(
         tep = thu_muc_bang / f"b{so_thu_tu}_tong_hop_{ten_nhom}.csv"
         _ghi_csv(bang, tep)
         tep_bang.append(tep)
-        so_dong_loai = int(bang_sach[list(theo)].isna().any(axis=1).sum())
-        logger.info(
-            "Nhom theo %s: vao=%d, ra=%d nhom, loai=%d dong (thieu gia tri cot nhom)",
-            ", ".join(theo), len(bang_sach), len(bang), so_dong_loai,
-        )
     logger.info("Xong phan tich: %d bang, %d cau tra loi", len(tep_bang), len(ket_qua))
     print("[xong] phan-tich", flush=True)
     return ket_qua, tep_bang
@@ -183,9 +181,10 @@ def _bieu_do(cau_hinh: CauHinh, bang_sach: pd.DataFrame, thu_muc_hinh: Path) -> 
     from tai_nan_gb.bieu_do import VeBieuDo
     from tai_nan_gb.lop_co_so import CauHinhError
 
+    logger.info("Bat dau ve bieu do: %d dong", len(bang_sach))
     thu_muc_hinh = thu_muc_hinh.resolve()
     bo_ve = VeBieuDo(cau_hinh)
-    for muc in bo_ve.danh_sach_bieu_do:
+    for muc in cau_hinh["bieu_do.danh_sach"]:
         ten_tep = f"{muc['ten']}.png"
         if Path(ten_tep).name != ten_tep:
             raise CauHinhError(f"Ten bieu do phai la ten tep: {muc['ten']}")
@@ -193,8 +192,8 @@ def _bieu_do(cau_hinh: CauHinh, bang_sach: pd.DataFrame, thu_muc_hinh: Path) -> 
         if not tep.resolve().is_relative_to(thu_muc_hinh):
             raise CauHinhError(f"Tep bieu do phai nam trong thu muc hinh: {tep}")
 
-    logger.info("Du lieu dau vao cua buoc ve: %d dong", len(bang_sach))
     tep_hinh = bo_ve.ve_tat_ca(bang_sach, thu_muc_hinh)
+    logger.info("Xong ve bieu do: %d hinh", len(tep_hinh))
     print("[xong] bieu-do", flush=True)
     return tep_hinh
 
