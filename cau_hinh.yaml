@@ -1,5 +1,5 @@
 nhom: "31"
-thanh_vien: ["24280000"]
+thanh_vien: ["24280072", "24280023", "24280060", "24280109"]
 cau_hoi_chinh: "Tai nan giao thong tap trung vao khung gio nao trong tuan, va muc tap trung do khac nhau ra sao giua cac loai duong?"
 seed: 20262
 
@@ -94,14 +94,34 @@ cau_hoi:                            # TraLoiCauHoi doc danh sach nay, moi muc la
 
 bieu_do:
   dpi: 150
+  giao_dien:
+    so_chu_so_thap_phan: 2
+    bang_mau_nhiet: YlOrRd
+    mau_so_vu: "#2b6cb0"
+    mau_ty_le: "#c53030"
+    kich_thuoc_nhiet: [12, 5.5]
+    chieu_rong_cot: 10.5
   danh_sach:
     - ten: h1_vu_theo_gio_trong_tuan
       loai: nhiet
       x: gio
       y: day_of_week
+      do: so_vu
+      tieu_de: "Mật độ số vụ tai nạn giao thông theo thứ trong tuần và khung giờ"
+      nhan_x: "Giờ trong ngày (giờ)"
+      nhan_y: "Thứ trong tuần"
+      nhan_thanh_mau: "Số vụ tai nạn (vụ)"
     - ten: h2_vu_theo_loai_duong
       loai: cot
       x: road_type
+      do: so_vu
+      tieu_de: "Số vụ tai nạn giao thông theo loại đường"
+      nhan_x: "Số vụ tai nạn (vụ)"
+      nhan_y: "Loại đường"
     - ten: h3_ty_le_nghiem_trong
       loai: cot
       x: road_type
+      do: ty_le_fatal_serious
+      tieu_de: "Tỷ lệ thương vong nghiêm trọng (Fatal & Serious) theo loại đường"
+      nhan_x: "Tỷ lệ nghiêm trọng (%)"
+      nhan_y: "Loại đường"

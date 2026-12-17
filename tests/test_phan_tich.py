@@ -18,7 +18,7 @@ from tai_nan_gb.lop_co_so import (
     GiaTriCotKhongHopLeError,
     ThieuCotError,
 )
-from tai_nan_gb.phan_tich import TongHop, tong_hop, tra_loi_cau_hoi
+from tai_nan_gb.phan_tich import TongHop, TraLoiCauHoi, tong_hop, tra_loi_cau_hoi
 
 TEP_DU_LIEU_MAU = THU_MUC_GOC / "tests" / "du_lieu_mau" / "phan_tich_mau.csv"
 
@@ -141,6 +141,36 @@ def test_tra_loi_cau_hoi_truong_hop_thuong() -> None:
         "ty_le_nghiem_trong_cao_nhat_theo_loai_duong": "Roundabout (66.67%)",
     }
     pd.testing.assert_frame_equal(df_mau, ban_goc)
+
+
+def test_chay_kem_bang_truong_hop_thuong() -> None:
+    """Kiem tra cau tra loi va hai bang tong hop tren du lieu mau."""
+    df_mau = _doc_bang_mau()
+    df_mau = df_mau.loc[df_mau["collision_index"] != "V004"]
+    cau_hinh = CauHinh.mac_dinh()
+    bo_tra_loi = TraLoiCauHoi(cau_hinh, TongHop(cau_hinh))
+
+    ket_qua, cac_bang = bo_tra_loi.chay_kem_bang(df_mau)
+
+    assert ket_qua == {
+        "khung_gio_nhieu_nhat": "Monday - 8",
+        "loai_duong_nhieu_vu_nhat": "Roundabout",
+        "ty_le_nghiem_trong_cao_nhat_theo_loai_duong": "Roundabout (66.67%)",
+    }
+    assert set(cac_bang) == {("day_of_week", "gio"), ("road_type",)}
+    assert cac_bang[("day_of_week", "gio")].to_dict(orient="list") == {
+        "day_of_week": ["Monday", "Tuesday"],
+        "gio": [8, 17],
+        "so_vu": [2, 1],
+        "tong_nan_nhan": [3, 2],
+        "ty_le_fatal_serious": pytest.approx([2 / 3 * 100, 0]),
+    }
+    assert cac_bang[("road_type",)].to_dict(orient="list") == {
+        "road_type": ["Roundabout", "Single carriageway"],
+        "so_vu": [2, 1],
+        "tong_nan_nhan": [3, 2],
+        "ty_le_fatal_serious": pytest.approx([2 / 3 * 100, 0]),
+    }
 
 
 def test_tra_loi_cau_hoi_bang_rong() -> None:

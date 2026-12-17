@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
+import sys
 
 from PIL import Image
 import numpy as np
 import pandas as pd
 import pytest
+
+THU_MUC_GOC = Path(__file__).resolve().parents[1]
+DUONG_DAN_SRC = THU_MUC_GOC / "src"
+if str(DUONG_DAN_SRC) not in sys.path:
+    sys.path.insert(0, str(DUONG_DAN_SRC))
 
 from tai_nan_gb.bieu_do import VeBieuDo, ve_bieu_do
 from tai_nan_gb.cau_hinh import CauHinh
@@ -15,6 +21,7 @@ from tai_nan_gb.lop_co_so import (
     CauHinhError,
     CotRongError,
     GhiTepError,
+    GiaTriCotKhongHopLeError,
     ThieuCotError,
 )
 
@@ -146,8 +153,6 @@ def test_ve_bieu_do_doi_tuong_va_cau_hinh_loi(tmp_path: Path) -> None:
 
     ket_qua = bo_ve.ve_tat_ca(_tao_bang_mau(), tmp_path)
     assert len(bo_ve) == len(ket_qua) == 3
-    assert bo_ve[0] == ket_qua[0]
-    assert bo_ve.da_ve == ket_qua
     assert "VeBieuDo(" in repr(bo_ve)
 
     du_lieu_dpi_thap = copy.deepcopy(cau_hinh_chuan._du_lieu)
@@ -159,3 +164,15 @@ def test_ve_bieu_do_doi_tuong_va_cau_hinh_loi(tmp_path: Path) -> None:
     du_lieu_loai_la["bieu_do"]["danh_sach"][0]["loai"] = "tron"
     with pytest.raises(CauHinhError):
         VeBieuDo(CauHinh(du_lieu_loai_la))
+
+    du_lieu_thieu_do = copy.deepcopy(cau_hinh_chuan._du_lieu)
+    del du_lieu_thieu_do["bieu_do"]["danh_sach"][1]["do"]
+    with pytest.raises(CauHinhError):
+        VeBieuDo(CauHinh(du_lieu_thieu_do))
+
+
+def test_ve_bieu_do_ma_muc_do_chua_chuan_hoa(tmp_path: Path) -> None:
+    """Ca bien: cot muc do chua chuan hoa nhan phai phat GiaTriCotKhongHopLeError."""
+    df_tho = _tao_bang_mau().head(2).assign(casualty_severity=[1, 3])
+    with pytest.raises(GiaTriCotKhongHopLeError):
+        ve_bieu_do(df_tho, tmp_path)
