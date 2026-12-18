@@ -27,8 +27,8 @@ Dự án sử dụng 2 tập dữ liệu mở **Road Safety Data (STATS19)** gia
 1. Clone kho mã nguồn và di chuyển vào thư mục gốc của dự án:
 
 ```bash
-git clone https://github.com/aHuyGiaLai/nhom31_tai_nan_giao_thong_Great_Britain_2020_2025.git
-cd nhom31_tai_nan_giao_thong_Great_Britain_2020_2025
+git clone https://github.com/aHuyGiaLai/nhom31_tai_nan_giao_thong_Great_Britain_2021_2025.git
+cd nhom31_tai_nan_giao_thong_Great_Britain_2021_2025
 ```
 
 2. Tạo môi trường ảo `.venv` và cài đặt các thư viện phụ thuộc:
@@ -77,7 +77,7 @@ pytest -q
 ## Cau truc thu muc
 
 ```text
-nhom31_tai_nan_giao_thong_Great_Britain_2020_2025/
+nhom31_tai_nan_giao_thong_Great_Britain_2021_2025/
 |-- README.md
 |-- PHAN_CONG.md
 |-- requirements.txt
