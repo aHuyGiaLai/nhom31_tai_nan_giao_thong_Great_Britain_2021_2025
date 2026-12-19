@@ -1,5 +1,6 @@
-# Thu muc bat buoc loai tru (Muc 4.1)
-data/
+# Thu muc bat buoc loai tru (Muc 4.1) - giu lai data/raw/ trong kho Git
+data/*
+!data/raw/
 .venv/
 __pycache__/
 ket_qua/
