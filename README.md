@@ -20,7 +20,7 @@ Dự án sử dụng 2 tập dữ liệu mở **Road Safety Data (STATS19)** gia
 | Nguồn 2 | `nan_nhan_gb` / `casualty.csv` | Chi tiết từng nạn nhân liên quan đến từng vụ tai nạn (vai trò, giới tính, tuổi, mức độ thương vong). | CSV | 652.821 dòng, 24 cột | `collision_index` | [UK DfT Road Safety Data](https://data.dft.gov.uk/road-accidents-safety-data/dft-road-casualty-statistics-casualty-last-5-years.csv) · [OGL v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) |
 
 - **Quy tắc hợp nhất (`cau_hinh.yaml`):** Ghép `left merge` (`many-to-one`) lấy `nan_nhan_gb` (`casualty.csv`) làm nguồn chính và `tai_nan_gb` (`collision.csv`) làm nguồn phụ theo khóa `collision_index` (mỗi dòng sau ghép là một nạn nhân; bỏ cột trùng tên ở nguồn phụ `tai_nan_gb` để giữ bản của nguồn chính).
-- **Lưu ý đặt tên tệp:** Sau khi tải 2 tệp CSV 5 năm gần nhất từ trang DfT (`dft-road-casualty-statistics-collision-last-5-years.csv` và `dft-road-casualty-statistics-casualty-last-5-years.csv`), đổi tên thành `collision.csv` và `casualty.csv` rồi đặt vào `data/raw/`.
+- **Lưu ý nguồn & đặt tên tệp:** Hai tệp dữ liệu thô `collision.csv` và `casualty.csv` đã được lưu sẵn trong thư mục `data/raw/` của kho Git (tải từ trang DfT với tên gốc `dft-road-casualty-statistics-collision-last-5-years.csv` và `dft-road-casualty-statistics-casualty-last-5-years.csv` rồi đổi tên tương ứng).
 
 ## Cach chay
 
@@ -51,7 +51,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-3. Tải 2 tệp dữ liệu thô (`collision.csv` và `casualty.csv`) từ liên kết ở mục **Nguon du lieu** và đặt vào `data/raw/`.
+3. Kiểm tra 2 tệp dữ liệu thô (`collision.csv` và `casualty.csv`) đã có sẵn trong thư mục `data/raw/` (nếu cần tải lại từ nguồn gốc, xem liên kết ở mục **Nguon du lieu**).
 
 4. Chạy toàn bộ quy trình phân tích (hoặc chạy riêng từng giai đoạn):
 
